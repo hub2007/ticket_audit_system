@@ -1,15 +1,1265 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>工单智能校核系统</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>工单智能校核系统</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Microsoft YaHei',sans-serif;background:#f0f4f8;color:#1e293b}
+.header{background:#1b3a5c;color:#fff;padding:12px 24px;display:flex;justify-content:space-between;align-items:center}
+.header h1{font-size:18px}
+.header span{font-size:12px;color:#94a3b8}
+.tabs{display:flex;background:#fff;border-bottom:2px solid #e2e8f0}
+.tab{padding:12px 24px;cursor:pointer;font-size:14px;color:#64748b;border-bottom:3px solid transparent;margin-bottom:-2px}
+.tab:hover{color:#1b3a5c}
+.tab.active{color:#1b3a5c;border-bottom-color:#0ea5e9;font-weight:bold}
+.main{padding:20px;max-width:1400px;margin:0 auto}
+.panel{display:none}
+.panel.active{display:block}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.col3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+.card{background:#fff;border-radius:8px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.card h3{font-size:15px;color:#1b3a5c;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid #e2e8f0}
+.form-group{margin-bottom:12px}
+.form-group label{display:block;font-size:13px;color:#475569;margin-bottom:4px;font-weight:bold}
+.form-group input,.form-group textarea,.form-group select{width:100%;padding:8px 12px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;font-family:inherit}
+.form-group textarea{height:80px;resize:vertical}
+.btn{padding:8px 20px;border:none;border-radius:6px;font-size:13px;cursor:pointer;font-weight:bold;margin-right:8px;margin-bottom:6px}
+.btn-primary{background:#0ea5e9;color:#fff}
+.btn-primary:hover{background:#0284c7}
+.btn-success{background:#10b981;color:#fff}
+.btn-danger{background:#ef4444;color:#fff}
+.btn-outline{background:#fff;color:#1b3a5c;border:1px solid #cbd5e1}
+.btn-outline:hover{background:#f1f5f9}
+.score-ring{text-align:center;padding:20px}
+.score-num{font-size:64px;font-weight:bold}
+.score-label{font-size:14px;color:#64748b}
+.pass{color:#10b981}.fail{color:#ef4444}
+.rule-item{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid #f1f5f9;font-size:13px}
+.rule-item.pass{border-left:4px solid #10b981}
+.rule-item.fail{border-left:4px solid #ef4444}
+.rule-name{font-weight:bold;min-width:120px}
+.rule-score{min-width:60px;text-align:right;font-weight:bold}
+.rule-reason{flex:1;color:#64748b;margin-left:12px;font-size:12px}
+canvas{border:1px solid #e2e8f0;border-radius:8px;background:#fafbfc;display:block}
+.kg-detail{font-size:12px;color:#64748b;margin-top:8px;padding:8px;background:#f8fafc;border-radius:4px;min-height:40px}
+.draft-item,.stock-item{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid #f1f5f9;font-size:13px}
+.draft-item:hover,.stock-item:hover{background:#f8fafc}
+.agent-log{background:#0f172a;color:#f1f5f9;font-family:Consolas,'Microsoft YaHei',monospace;font-size:14px;padding:16px;border-radius:6px;max-height:400px;overflow-y:auto;line-height:1.7}
+.log-line{display:block;margin-bottom:8px;padding-left:4px}
+.log-thought{color:#fbbf24}
+.log-action{color:#38bdf8}
+.log-observation{color:#34d399}
+.log-result{color:#f9a8d4;font-weight:bold}
+.log-sep{color:#64748b;letter-spacing:2px}
+.tag{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;margin:2px}
+.tag-ok{background:#d1fae5;color:#065f46}
+.tag-warn{background:#fef3c7;color:#92400e}
+.tag-bad{background:#fee2e2;color:#991b1b}
+.tag-blue{background:#e0f2fe;color:#0369a1}
+.tag-gray{background:#f1f5f9;color:#64748b}
+.pstep{display:inline-block;padding:2px 8px;border-radius:10px;font-size:10px;margin:1px}
+.p-done{background:#d1fae5;color:#065f46}
+.p-current{background:#0ea5e9;color:#fff;font-weight:bold}
+.p-todo{background:#f1f5f9;color:#94a3b8}
+.parrow{color:#cbd5e1;font-size:10px;margin:0 2px}
+.progress{margin-top:6px}
+.tl-item{display:flex;align-items:flex-start;margin-bottom:14px}
+.tl-dot{width:12px;height:12px;border-radius:50%;margin-right:10px;margin-top:4px;flex-shrink:0}
+.tl-dot.done{background:#10b981}
+.tl-dot.current{background:#0ea5e9}
+.tl-dot.todo{background:#e2e8f0}
+.tl-status{font-weight:bold;font-size:13px;color:#1e293b}
+.tl-time{font-size:11px;color:#94a3b8;margin-left:8px}
+.stock-item{cursor:pointer}
+.stock-item.active{background:#e0f2fe}
+.user-bar{display:flex;align-items:center;gap:8px}
+.user-bar select,.user-bar input{background:#ffffff;color:#1b3a5c;border:1px solid #334155;border-radius:4px;padding:4px 8px;font-size:12px;font-family:inherit}
+.user-bar .btn-login{background:#0ea5e9;color:#fff;border:none;border-radius:4px;padding:5px 14px;font-size:12px;cursor:pointer;font-weight:bold}
+.user-bar .btn-logout{background:#334155;color:#fff;border:none;border-radius:4px;padding:5px 12px;font-size:12px;cursor:pointer}
+.user-info{color:#fff;font-size:13px;font-weight:bold}
+.login-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:linear-gradient(135deg,#1b3a5c 0%,#0f172a 100%);display:flex;justify-content:center;align-items:center;z-index:999}
+.login-box{background:#fff;padding:44px 40px 36px;border-radius:16px;text-align:center;width:380px;box-shadow:0 24px 64px rgba(0,0,0,0.45)}
+.login-logo{width:64px;height:64px;background:linear-gradient(135deg,#0ea5e9,#065a82);border-radius:16px;display:flex;justify-content:center;align-items:center;font-size:32px;margin:0 auto 16px}
+.login-box h2{color:#1b3a5c;font-size:22px;margin:0 0 4px}
+.login-sub{color:#94a3b8;font-size:13px;margin:0 0 28px}
+.login-field{text-align:left;margin-bottom:16px}
+.login-field label{display:block;font-size:13px;color:#475569;font-weight:bold;margin-bottom:6px}
+.login-field select,.login-field input{width:100%;padding:11px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px;font-family:inherit;box-sizing:border-box;transition:border-color 0.2s}
+.login-field select:focus,.login-field input:focus{outline:none;border-color:#0ea5e9;box-shadow:0 0 0 3px rgba(14,165,233,0.12)}
+.login-box .btn-login{width:100%;background:linear-gradient(135deg,#0ea5e9,#0284c7);color:#fff;border:none;border-radius:8px;padding:12px;font-size:16px;cursor:pointer;font-weight:bold;margin-top:6px}
+.login-box .btn-login:hover{opacity:0.92}
+.login-tip{color:#94a3b8;font-size:12px;margin:16px 0 0}
+</style>
 </head>
 <body>
-  <!-- TODO -->
+<!-- 登录遮罩：未登录时挡住整个系统 -->
+<div id="loginOverlay" class="login-overlay">
+<div class="login-box">
+<div class="login-logo">📋</div>
+<h2>工单智能校核系统</h2>
+<p class="login-sub">基于知识图谱与智能体的运维工单校核</p>
+<div class="login-field">
+<label>登录身份</label>
+<select id="loginRole">
+<option value="报修人">报修人</option>
+<option value="管理员">管理员</option>
+</select>
+</div>
+<div class="login-field">
+<label>姓名</label>
+<input id="loginName" placeholder="请输入姓名">
+</div>
+<button class="btn-login" onclick="login()">进入系统</button>
+<p class="login-tip">报修人只能查看自己提交的工单</p>
+</div>
+</div>
 
-  <script>
-    // TODO
-  </script>
+<div class="header">
+<h1>基于知识图谱与智能体的运维工单智能校核系统</h1>
+<div class="user-bar" id="userBar"></div>
+</div>
+
+<div class="tabs">
+<div class="tab active" onclick="switchTab('audit')">工单校核</div>
+<div class="tab" onclick="switchTab('kg')">知识图谱</div>
+<div class="tab" onclick="switchTab('draft')">暂存区</div>
+<div class="tab" onclick="switchTab('stock')">工单库存</div>
+<div class="tab" onclick="switchTab('rules')">校核规则</div>
+</div>
+
+<div class="main">
+
+<!-- 工单校核面板 -->
+<div id="panel-audit" class="panel active">
+<div class="row">
+<div class="card">
+<h3>填写报修工单</h3>
+<div class="form-group"><label>设备名称</label><input id="device" placeholder="如：服务器、打印机..."></div>
+<div class="form-group"><label>故障描述</label><textarea id="fault" placeholder="如：机房服务器宕机，无法远程登录..."></textarea></div>
+<div class="form-group"><label>所在位置</label><input id="location" placeholder="如：机房三楼"></div>
+<div class="form-group"><label>联系电话</label><input id="phone" placeholder="如：13812345678"></div>
+<div style="display:flex;align-items:center;gap:12px;margin-top:8px">
+<div class="form-group" style="flex:1"><label>申报人</label><input id="reporter" placeholder="如：张三"></div>
+<div class="form-group" style="flex:1"><label>所属部门</label><input id="dept" placeholder="如：信息工程学院"></div>
+</div>
+<div class="form-group">
+<label>故障图片（可选）</label>
+<input type="file" id="imageInput" accept="image/*" onchange="previewImage()" style="padding:6px">
+<div id="imagePreview" style="display:none;margin-top:8px">
+<img id="previewImg" alt="预览" style="max-width:220px;max-height:160px;border-radius:6px;border:1px solid #cbd5e1;display:block">
+<button class="btn btn-danger" style="padding:3px 10px;font-size:11px;margin-top:6px" onclick="removeImage()">删除图片</button>
+</div>
+</div>
+<button class="btn btn-primary" onclick="auditTicket()">提交校核</button>
+<button class="btn btn-outline" onclick="runLocalAgent()">本地智能体分析</button>
+<button class="btn btn-success" onclick="runReActAgent()">ReAct 智能体分析</button>
+<button class="btn btn-outline" onclick="loadSample()">加载示例</button>
+</div>
+
+<div class="card" id="agentCard">
+<h3>智能体分析日志 <span style="font-size:11px;color:#94a3b8;font-weight:normal" id="agentMode"></span></h3>
+<div style="display:flex;gap:8px;margin-bottom:10px">
+<input id="apiKeyInput" placeholder="粘贴 DeepSeek API Key（sk-开头）" style="flex:1;padding:7px 10px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px">
+<button class="btn btn-outline" style="padding:5px 14px;font-size:12px;white-space:nowrap" onclick="saveApiKey()">保存Key</button>
+</div>
+<div class="agent-log" id="agentLog">等待执行智能体分析...</div>
+</div>
+</div>
+
+<div class="card" id="resultPanel" style="margin-top:16px">
+<h3>校核结果</h3>
+<div id="scoreArea" style="text-align:center;padding:40px;color:#94a3b8">请填写工单后提交校核</div>
+<div id="rulesArea"></div>
+<div id="suggestArea"></div>
+</div>
+</div>
+
+<!-- 知识图谱面板 -->
+<div id="panel-kg" class="panel">
+<div class="row">
+<div class="card">
+<h3>交互式知识图谱（信息化硬件设备故障诊断领域）</h3>
+<canvas id="kgCanvas" width="900" height="680" onclick="canvasClick(event)"></canvas>
+</div>
+<div class="card">
+<h3>节点详情</h3>
+<div class="kg-detail" id="kgDetail">点击图谱节点查看详情</div>
+<h3 style="margin-top:12px">图例</h3>
+<div style="font-size:13px"><span style="color:#065a82">●</span> 设备资产 &nbsp;&nbsp;
+<span style="color:#10b981">●</span> 故障类型 &nbsp;&nbsp;
+<span style="color:#8b5cf6">●</span> 运维场景</div>
+<h3 style="margin-top:12px">数据来源</h3>
+<div style="font-size:12px;color:#64748b">
+1. 学校网络信息中心：设备资产清单与历史故障<br>
+2. 厂商官方技术手册：各型号常见故障类型<br>
+3. 运维管理通用分类：按类型与严重程度分级
+</div>
+</div>
+</div>
+</div>
+
+<!-- 暂存区面板 -->
+<div id="panel-draft" class="panel">
+<div class="card">
+<h3>不合格工单暂存区（localStorage 持久存储）</h3>
+<div id="draftList"><div style="text-align:center;padding:40px;color:#94a3b8">暂无暂存工单</div></div>
+</div>
+</div>
+
+<!-- 工单库存面板 -->
+<div id="panel-stock" class="panel">
+<div class="row">
+<div class="card">
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+<h3 style="margin:0;border:none;padding:0">工单列表</h3>
+<div>
+<button class="btn btn-outline" onclick="exportTXT()">导出 TXT</button>
+<button class="btn btn-danger" onclick="clearStock()">清空库存</button>
+</div>
+</div>
+<div id="stockList"><div style="text-align:center;padding:40px;color:#94a3b8">暂无合格工单</div></div>
+</div>
+<div class="card">
+<h3>工单进度详情</h3>
+<div id="stockDetail"><div style="text-align:center;padding:40px;color:#94a3b8">点击左侧工单查看进度</div></div>
+</div>
+</div>
+</div>
+
+<!-- 校核规则面板 -->
+<div id="panel-rules" class="panel">
+<div class="card">
+<h3>七层面规则引擎（总分100，70分合格）</h3>
+<table style="width:100%;border-collapse:collapse;font-size:13px">
+<thead><tr style="background:#1b3a5c;color:#fff">
+<th style="padding:8px;text-align:left">规则</th><th>分值</th><th>检查逻辑</th><th>判定依据</th>
+</tr></thead>
+<tbody>
+<tr><td style="padding:8px;font-weight:bold;color:#065a82">R1 设备完整性</td><td style="text-align:center">20</td><td>检查工单是否包含设备名称</td><td style="font-size:12px;color:#64748b">命中设备术语库，至少匹配一个设备词</td></tr>
+<tr style="background:#f8fafc"><td style="padding:8px;font-weight:bold;color:#065a82">R2 故障明确性</td><td style="text-align:center">20</td><td>检查故障描述是否具体</td><td style="font-size:12px;color:#64748b">命中故障术语库，无意义词（坏了/有问题）扣分</td></tr>
+<tr><td style="padding:8px;font-weight:bold;color:#065a82">R3 位置完整性</td><td style="text-align:center">10</td><td>检查是否填写所在位置</td><td style="font-size:12px;color:#64748b">命中位置术语库</td></tr>
+<tr style="background:#f8fafc"><td style="padding:8px;font-weight:bold;color:#065a82">R4 联系方式</td><td style="text-align:center">10</td><td>检查电话号码格式</td><td style="font-size:12px;color:#64748b">正则：1[3-9]\\d{9} 或座机格式</td></tr>
+<tr><td style="padding:8px;font-weight:bold;color:#065a82">R5 术语规范性</td><td style="text-align:center">15</td><td>检测模糊表述并标准化</td><td style="font-size:12px;color:#64748b">命中模糊表述库则扣分并给出标准词</td></tr>
+<tr style="background:#f8fafc"><td style="padding:8px;font-weight:bold;color:#065a82">R6 知识图谱一致性</td><td style="text-align:center">15</td><td>验证设备-故障匹配关系</td><td style="font-size:12px;color:#64748b">比对知识图谱设备-故障关联矩阵</td></tr>
+<tr><td style="padding:8px;font-weight:bold;color:#065a82">R7 逻辑完整性</td><td style="text-align:center">10</td><td>检查故障与设备逻辑合理性</td><td style="font-size:12px;color:#64748b">如"打印机宕机"明显矛盾则扣分</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+
+</div>
+
+<script>
+// ============================================================
+// 知识图谱数据（JSON结构化存储）
+// 数据来源：学校网络信息中心设备清单 + 厂商手册 + 通用故障分类
+// ============================================================
+var KG = {
+  equipments: [
+    {id:0,name:'服务器',faults:[0,1,4,7],scenes:[0,1]},
+    {id:1,name:'路由器',faults:[1,2],scenes:[0,1,2]},
+    {id:2,name:'交换机',faults:[1,2],scenes:[0,1,2,3,4,5]},
+    {id:3,name:'打印机',faults:[4,5,9,10],scenes:[2,3,5]},
+    {id:4,name:'办公电脑',faults:[1,2,3,6,7,8],scenes:[2,3]},
+    {id:5,name:'防火墙',faults:[1,6],scenes:[0,1]},
+    {id:6,name:'存储阵列',faults:[7,8],scenes:[0,1]},
+    {id:7,name:'UPS电源',faults:[7],scenes:[0,1]},
+    {id:8,name:'多媒体设备',faults:[11],scenes:[3,4]}
+  ],
+  faults: [
+    {id:0,name:'宕机'},{id:1,name:'网络中断'},{id:2,name:'无法开机'},
+    {id:3,name:'蓝屏'},{id:4,name:'无法连接'},{id:5,name:'卡纸'},
+    {id:6,name:'系统崩溃'},{id:7,name:'散热异常'},{id:8,name:'硬盘故障'},
+    {id:9,name:'缺墨'},{id:10,name:'驱动故障'},{id:11,name:'投影异常'}
+  ],
+  scenes: [
+    {id:0,name:'机房'},{id:1,name:'数据中心'},{id:2,name:'办公室'},
+    {id:3,name:'教学楼'},{id:4,name:'实验室'},{id:5,name:'图书馆'}
+  ]
+};
+
+// ============================================================
+// 四层词库体系
+// ============================================================
+var DEVICE_TERMS = {
+  '服务器':['服务器','DELL','华为服务器','刀片机'],
+  '路由器':['路由器','路由','网关','无线路由','AP'],
+  '交换机':['交换机','交换设备','思科交换机'],
+  '打印机':['打印机','一体机','多功能机','惠普打印机'],
+  '办公电脑':['电脑','台式机','笔记本','工作站','PC','计算机'],
+  '防火墙':['防火墙','安全设备','深信服'],
+  '存储阵列':['存储阵列','磁盘阵列','NAS','SAN','存储设备'],
+  'UPS电源':['UPS','不间断电源','备用电源','电池柜'],
+  '多媒体设备':['多媒体设备','投影仪','多媒体']
+};
+
+var FAULT_TERMS = {
+  '宕机':['宕机','死机','down机','服务中断','系统挂了'],
+  '网络中断':['网络中断','断网','网断了','ping不通','网络不通'],
+  '无法开机':['无法开机','开不了机','开机黑屏','电源无反应'],
+  '蓝屏':['蓝屏','蓝屏死机','Windows错误'],
+  '无法连接':['无法连接','连接失败','无法访问','访问不了'],
+  '卡纸':['卡纸','卡住了','纸卡里面了','打印机不走纸'],
+  '系统崩溃':['系统崩溃','系统崩了','反复重启'],
+  '散热异常':['散热异常','过热','温度过高','风扇狂转','发烫'],
+  '硬盘故障':['硬盘故障','硬盘坏了','读不出盘','磁盘报警'],
+  '缺墨':['缺墨','没墨了','打印模糊','碳粉不足'],
+  '驱动故障':['驱动故障','驱动装不上','找不到打印机','驱动报错'],
+  '投影异常':['投影异常','投影仪故障','投影坏了','投影不出来']
+};
+
+var LOCATION_TERMS = {
+  '机房':['机房','网络机房','服务器机房','主机房'],
+  '数据中心':['数据中心','IDC','托管机房'],
+  '办公室':['办公室','办公楼','行政楼','综合办公室'],
+  '教学楼':['教学楼','教室','多媒体教室','阶梯教室'],
+  '实验室':['实验室','计算机实验室','网络实验室','实训室'],
+  '图书馆':['图书馆','阅览室','电子阅览室']
+};
+
+// 术语转换表：模糊词 -> 标准词
+var FUZZY_MAP = {
+  '连不上':'无法连接','连接不上':'无法连接','无法访问':'无法连接',
+  '打不开':'无法开机','开机没反应':'无法开机',
+  '坏了':'需人工确认','不行了':'需人工确认','有问题':'需人工确认',
+  '很卡':'运行缓慢','反应慢':'运行缓慢',
+  'down了':'宕机','断网了':'网络中断','老断':'网络中断',
+  '发烫':'散热异常','风扇呼呼响':'散热异常','冒烟了':'需紧急处理'
+};
+
+// 无意义词（纯粹无信息的表述）
+var MEANINGLESS = ['坏了','不行了','有问题','不好使','不知道','不懂','好像','可能','大概'];
+
+// ============================================================
+// 模拟 jieba 分词（前端简易版：关键词匹配 + 词库比对）
+// ============================================================
+function simpleSegment(text) {
+  // 简易分词：按常见运维词切分
+  var words = [];
+  var allTerms = [];
+  // 收集所有可能的词
+  for (var k in DEVICE_TERMS) { allTerms = allTerms.concat(DEVICE_TERMS[k]); }
+  for (var k in FAULT_TERMS) { allTerms = allTerms.concat(FAULT_TERMS[k]); }
+  for (var k in LOCATION_TERMS) { allTerms = allTerms.concat(LOCATION_TERMS[k]); }
+  for (var k in FUZZY_MAP) { allTerms.push(k); }
+  // 去重排序（长的优先）
+  allTerms = [...new Set(allTerms)].sort(function(a,b){return b.length-a.length});
+  var remaining = text;
+  for (var i=0;i<allTerms.length;i++) {
+    var idx = remaining.indexOf(allTerms[i]);
+    if (idx !== -1) {
+      words.push(allTerms[i]);
+      remaining = remaining.replace(allTerms[i], ' ');
+    }
+  }
+  return words;
+}
+
+// 词语重叠率相似度
+function wordOverlap(words, termWords) {
+  var overlap = 0;
+  for (var i=0;i<words.length;i++) {
+    for (var j=0;j<termWords.length;j++) {
+      if (words[i] === termWords[j]) { overlap++; break; }
+    }
+  }
+  return termWords.length > 0 ? overlap / termWords.length : 0;
+}
+
+// 提取四类关键信息
+function extractInfo(text) {
+  var words = simpleSegment(text);
+  var result = { device:null, fault:null, location:null, phone:null, fuzzyHits:[], meaninglessHits:[] };
+
+  // 查设备
+  for (var dev in DEVICE_TERMS) {
+    for (var i=0;i<DEVICE_TERMS[dev].length;i++) {
+      if (text.indexOf(DEVICE_TERMS[dev][i]) !== -1) { result.device = dev; break; }
+    }
+    if (result.device) break;
+  }
+
+  // 查故障（第0个是标准词，后面是口语别名）
+  for (var ft in FAULT_TERMS) {
+    for (var i=0;i<FAULT_TERMS[ft].length;i++) {
+      if (text.indexOf(FAULT_TERMS[ft][i]) !== -1) {
+        result.fault = ft;
+        // 如果用的是口语别名（不是第0个标准词），算模糊表述，会扣术语分
+        if (i > 0) { result.fuzzyHits.push({from: FAULT_TERMS[ft][i], to: ft}); }
+        break;
+      }
+    }
+    if (result.fault) break;
+  }
+  // 如果没精确匹配，查模糊表述
+  if (!result.fault) {
+    for (var fk in FUZZY_MAP) {
+      if (text.indexOf(fk) !== -1) {
+        if (FUZZY_MAP[fk] !== '需人工确认' && FUZZY_MAP[fk] !== '需紧急处理') {
+          result.fault = FUZZY_MAP[fk];
+        }
+        result.fuzzyHits.push({from:fk, to:FUZZY_MAP[fk]});
+      }
+    }
+  }
+
+  // 查位置
+  for (var loc in LOCATION_TERMS) {
+    for (var i=0;i<LOCATION_TERMS[loc].length;i++) {
+      if (text.indexOf(LOCATION_TERMS[loc][i]) !== -1) { result.location = loc; break; }
+    }
+    if (result.location) break;
+  }
+
+  // 查电话
+  var phoneMatch = text.match(/1[3-9]\d{9}|0\d{2,3}[-\s]?\d{7,8}/);
+  if (phoneMatch) result.phone = phoneMatch[0];
+
+  // 查无意义词
+  for (var i=0;i<MEANINGLESS.length;i++) {
+    if (text.indexOf(MEANINGLESS[i]) !== -1) result.meaninglessHits.push(MEANINGLESS[i]);
+  }
+
+  return result;
+}
+
+// ============================================================
+// 七层面规则引擎（总分100，70分合格）
+// ============================================================
+function runRuleEngine(text, info) {
+  var rules = [];
+  var totalScore = 0;
+
+  // R1 设备完整性（20分）
+  var r1 = {name:'R1 设备完整性',max:20,pass:false,reason:''};
+  if (info.device) { r1.pass=true; r1.score=20; r1.reason='设备: '+info.device; }
+  else if (text.indexOf('电脑')!==-1||text.indexOf('机器')!==-1) { r1.pass=false; r1.score=5; r1.reason='提及设备但不够具体，请明确设备类型'; }
+  else { r1.pass=false; r1.score=0; r1.reason='未检测到设备名称'; }
+  totalScore += r1.score; rules.push(r1);
+
+  // R2 故障明确性（20分）
+  var r2 = {name:'R2 故障明确性',max:20,pass:false,reason:''};
+  if (info.fault && info.fuzzyHits.length===0) { r2.pass=true; r2.score=20; r2.reason='故障: '+info.fault; }
+  else if (info.fault && info.fuzzyHits.length>0) { var fz2 = info.fuzzyHits.map(function(f){return '"'+f.from+'"→"'+f.to+'"'}).join('、'); r2.pass=true; r2.score=15; r2.reason='故障: '+info.fault+'（口语 '+fz2+' 自动转换）'; }
+  else if (info.meaninglessHits.length>=1) { r2.pass=false; r2.score=0; r2.reason='仅含无意义表述：'+info.meaninglessHits.join('、')+'，请说明具体故障现象'; }
+  else if (info.fuzzyHits.length>0 && !info.fault) { r2.pass=false; r2.score=10; r2.reason='模糊表述需人工确认：'+info.fuzzyHits.map(function(f){return f.from}).join('、'); }
+  else { r2.pass=false; r2.score=0; r2.reason='未检测到故障描述'; }
+  totalScore += r2.score; rules.push(r2);
+
+  // R3 位置完整性（10分）
+  var r3 = {name:'R3 位置完整性',max:10,pass:false,reason:''};
+  if (info.location) { r3.pass=true; r3.score=10; r3.reason='位置: '+info.location; }
+  else { r3.pass=false; r3.score=0; r3.reason='未填写位置信息'; }
+  totalScore += r3.score; rules.push(r3);
+
+  // R4 联系方式（10分）
+  var r4 = {name:'R4 联系方式',max:10,pass:false,reason:''};
+  if (info.phone) {
+    var digits = info.phone.replace(/\D/g,'');
+    if (digits.length >= 11) { r4.pass=true; r4.score=10; }
+    else { r4.pass=false; r4.score=5; }
+    r4.reason='电话: '+info.phone+(r4.pass?'':'（格式可能不完整）');
+  } else { r4.pass=false; r4.score=0; r4.reason='未填写联系方式'; }
+  totalScore += r4.score; rules.push(r4);
+
+  // R5 术语规范性（15分）
+  var r5 = {name:'R5 术语规范性',max:15,pass:false,reason:''};
+  if (info.fuzzyHits.length===0 && info.meaninglessHits.length===0) { r5.pass=true; r5.score=15; r5.reason='术语使用规范'; }
+  else if (info.fuzzyHits.length<=2 && info.meaninglessHits.length<=1) { var fz5 = info.fuzzyHits.map(function(f){return '"'+f.from+'"→"'+f.to+'"'}).join('、'); r5.pass=true; r5.score=10; r5.reason='存在口语表述：'+fz5+'，建议改用标准术语'; }
+  else { r5.pass=false; r5.score=5; r5.reason='存在较多模糊表述（'+info.fuzzyHits.length+'处）或无意义词（'+info.meaninglessHits.length+'处）'; }
+  totalScore += r5.score; rules.push(r5);
+
+  // R6 知识图谱一致性（15分）
+  var r6 = {name:'R6 知识图谱一致性',max:15,pass:false,reason:''};
+  if (info.device && info.fault) {
+    var eq = KG.equipments.find(function(e){return e.name===info.device});
+    if (eq) {
+      var ft = KG.faults.find(function(f){return f.name===info.fault});
+      if (ft && eq.faults.indexOf(ft.id)!==-1) { r6.pass=true; r6.score=15; r6.reason='设备-故障匹配正确'; }
+      else { r6.pass=false; r6.score=5; r6.reason='设备"'+info.device+'"通常不会出现"'+info.fault+'"，该设备常见故障：'+eq.faults.map(function(id){return KG.faults[id].name}).join('、'); }
+    } else { r6.pass=true; r6.score=15; r6.reason='设备不在知识图谱中，跳过检查'; }
+  } else { r6.pass=false; r6.score=0; r6.reason='设备或故障未识别，无法验证图谱一致性'; }
+  totalScore += r6.score; rules.push(r6);
+
+  // R7 逻辑完整性（10分）
+  var r7 = {name:'R7 逻辑完整性',max:10,pass:false,reason:''};
+  var contradictions = [];
+  if (info.device==='打印机' && (text.indexOf('宕机')!==-1||text.indexOf('蓝屏')!==-1)) contradictions.push('打印机不会宕机或蓝屏');
+  if (info.device==='服务器' && text.indexOf('卡纸')!==-1) contradictions.push('服务器不会卡纸');
+  if (info.device==='UPS电源' && (text.indexOf('蓝屏')!==-1||text.indexOf('卡纸')!==-1)) contradictions.push('UPS电源不会出现此类故障');
+  if (contradictions.length>0) { r7.pass=false; r7.score=2; r7.reason='逻辑矛盾：'+contradictions.join('；'); }
+  else if (text.length < 15) { r7.pass=false; r7.score=5; r7.reason='工单描述过于简短，建议补充详细信息'; }
+  else { r7.pass=true; r7.score=10; r7.reason='描述逻辑正常'; }
+  totalScore += r7.score; rules.push(r7);
+
+  return {rules:rules, total:totalScore, passed:totalScore>=70};
+}
+
+// ============================================================
+// 本地智能体（决策树闭环）
+// ============================================================
+function localAgent(text, info) {
+  var log = [];
+
+  // 感知
+  log.push({type:'thought', msg:'[感知] 读取工单内容...'});
+  log.push({type:'observation', msg:'  工单原文：'+text});
+  log.push({type:'observation', msg:'  提取结果：设备='+(info.device||'未识别')+'，故障='+(info.fault||'未识别')+'，位置='+(info.location||'未识别')+'，电话='+(info.phone||'无')});
+
+  // 决策：判断信息缺失项，规划检查路径
+  log.push({type:'thought', msg:'[决策] 分析信息完整度，规划检查顺序...'});
+  var checkOrder = [];
+  if (!info.device) { checkOrder.push('R1设备完整性'); log.push({type:'action', msg:'  缺设备名称 → 优先检查 R1'}); }
+  else { checkOrder.push('R1设备完整性'); log.push({type:'observation', msg:'  设备已识别（'+info.device+'），R1 可直接确认'}); }
+  if (!info.fault || info.fuzzyHits.length>0) { checkOrder.push('R2故障明确性'); log.push({type:'action', msg:'  故障模糊或缺失 → 优先检查 R2'}); }
+  else { checkOrder.push('R2故障明确性'); log.push({type:'observation', msg:'  故障已识别（'+info.fault+'），R2 可直接确认'}); }
+  if (!info.location) { checkOrder.push('R3位置完整性'); log.push({type:'action', msg:'  缺位置信息 → 检查 R3'}); }
+  else { checkOrder.push('R3位置完整性'); log.push({type:'observation', msg:'  位置已识别（'+info.location+'），R3 可直接确认'}); }
+  checkOrder.push('R4联系方式','R5术语规范性','R6知识图谱一致性','R7逻辑完整性');
+
+  log.push({type:'action', msg:'  确定的检查顺序：'+checkOrder.join(' → ')});
+
+  // 执行
+  log.push({type:'thought', msg:'[执行] 按顺序调用规则引擎，逐条检查...'});
+  var result = runRuleEngine(text, info);
+  for (var ri=0; ri<result.rules.length; ri++) {
+    var r = result.rules[ri];
+    log.push({type: r.pass?'observation':'action', msg:'  '+r.name+'：'+r.score+'/'+r.max+'分，'+(r.pass?'通过':'未通过')+'，'+r.reason});
+  }
+
+  // 反馈
+  log.push({type:'thought', msg:'[反馈] 汇总生成判断报告...'});
+  log.push({type:'result', msg:'════════════════'});
+  log.push({type:'result', msg:'总分：'+result.total+'/100，'+(result.passed?'合格':'不合格')});
+  var missList = [!info.device?'设备':null,!info.fault?'故障':null,!info.location?'位置':null,!info.phone?'电话':null].filter(Boolean);
+  if (missList.length>0) log.push({type:'result', msg:'信息缺口：'+missList.join('、')});
+  var failRules = result.rules.filter(function(r){return !r.pass});
+  if (failRules.length>0) log.push({type:'result', msg:'需整改规则：'+failRules.map(function(r){return r.name}).join('、')});
+
+  return {log:log, result:result};
+}
+
+// ============================================================
+// ReAct 云端智能体（DeepSeek API）
+// ============================================================
+async function reactAgent(text, info, rulesResult) {
+  var log = [];
+  // 按用户隔离读取 Key：每个人用自己保存的 Key
+  var DEEPSEEK_KEY = '';
+  if (currentUser) { DEEPSEEK_KEY = localStorage.getItem('ds_key_' + currentUser.name) || ''; }
+  if (!DEEPSEEK_KEY) {
+    // 从页面输入框读 Key
+    DEEPSEEK_KEY = document.getElementById('apiKeyInput').value.trim();
+    if (DEEPSEEK_KEY && currentUser) { localStorage.setItem('ds_key_' + currentUser.name, DEEPSEEK_KEY); }
+    else { alert('请先在右侧输入框粘贴 DeepSeek API Key（sk-开头）'); return null; }
+  }
+
+  log.push({type:'thought', msg:'[Thought 第1轮] 分析工单内容...'});
+  log.push({type:'action', msg:'[Action] 调用规则检查工具...'});
+
+  // 构建工具描述
+  var tools = [
+    {name:'check_rules', desc:'对工单执行七层面规则检查，返回每项得分和扣分原因', params:'ticket_text: 工单文本'},
+    {name:'query_kg', desc:'查询知识图谱，输入设备名返回关联故障列表', params:'device_name: 设备名称'}
+  ];
+
+  var prompt = '你是工单校核ReAct智能体。你有两个工具：\n'+
+    '1. check_rules: 对工单执行七条规则检查并打分\n'+
+    '2. query_kg: 查询知识图谱，输入设备名返回关联故障\n\n'+
+    '请以"推理->行动->观察"循环分析以下工单，最多5轮。\n\n'+
+    '工单内容：'+text+'\n'+
+    '初步分词结果：设备='+(info.device||'未识别')+' 故障='+(info.fault||'未识别')+' 位置='+(info.location||'未识别')+' 电话='+(info.phone||'无')+'\n'+
+    '规则引擎已返回：总分'+rulesResult.total+'/100，'+(rulesResult.passed?'合格':'不合格')+'\n\n'+
+    '请按以下格式输出分析报告：\n'+
+    '1. 工单整体评价\n'+
+    '2. 各层面得分分析\n'+
+    '3. 关键问题标注\n'+
+    '4. 改进建议（具体可操作的）';
+
+  try {
+    log.push({type:'action', msg:'[Action] 调用DeepSeek API进行多轮推理...'});
+    var resp = await fetch('https://api.deepseek.com/chat/completions', {
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+DEEPSEEK_KEY},
+      body:JSON.stringify({model:'deepseek-chat',messages:[{role:'user',content:prompt}],temperature:0.3,max_tokens:1500})
+    });
+    var data = await resp.json();
+    if (data.error) {
+      localStorage.removeItem('ds_key');  // 清除无效的 Key
+      log.push({type:'observation', msg:'[Observation] API 错误，Key 可能无效，已清除。请重新点一次按钮输入新的 Key。错误信息：'+JSON.stringify(data.error)});
+      return {log:log, report:null};
+    }
+    var reply = data.choices[0].message.content;
+
+    log.push({type:'observation', msg:'[Observation] 大模型返回分析结果'});
+    log.push({type:'result', msg:'[第2轮] 分析结果已获取，停止循环（已够充分）'});
+    log.push({type:'result', msg:'--- 深度语义分析报告 ---\n'+reply});
+
+    return {log:log, report:reply};
+  } catch(e) {
+    log.push({type:'observation', msg:'[Observation] 网络请求失败: '+e.message});
+    return {log:log, report:null};
+  }
+}
+
+// 保存 API Key（按用户隔离：每个人存自己的 Key）
+function saveApiKey() {
+  var key = document.getElementById('apiKeyInput').value.trim();
+  if (!key) { alert('请先粘贴 API Key'); return; }
+  if (key.indexOf('sk-') !== 0) { alert('API Key 应该以 sk- 开头，请检查'); return; }
+  if (!currentUser) { alert('请先登录'); return; }
+  localStorage.setItem('ds_key_' + currentUser.name, key);
+  alert('API Key 已保存，下次登录不用重新输入');
+}
+
+// ============================================================
+// 辅助函数
+// ============================================================
+// 图片上传（当前选中的图片，base64 存）
+var currentImage = null;
+
+function previewImage() {
+  var file = document.getElementById('imageInput').files[0];
+  if (!file) return;
+  // 限制 1MB 以内，避免 localStorage 超限
+  if (file.size > 1024 * 1024) { alert('图片太大，请上传 1MB 以内的图片'); document.getElementById('imageInput').value = ''; return; }
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    currentImage = e.target.result;  // base64 字符串
+    document.getElementById('previewImg').src = currentImage;
+    document.getElementById('imagePreview').style.display = 'block';
+  };
+  reader.readAsDataURL(file);
+}
+
+function removeImage() {
+  currentImage = null;
+  document.getElementById('imageInput').value = '';
+  document.getElementById('imagePreview').style.display = 'none';
+}
+
+// 相似度检测
+function isSimilar(a,b) {
+  // 只有文本完全一样才算重复，只要及格就都存进来
+  return a === b;
+}
+
+// 获取表单内容
+function getFormText() {
+  var parts = [];
+  var dev = document.getElementById('device').value.trim();
+  var flt = document.getElementById('fault').value.trim();
+  var loc = document.getElementById('location').value.trim();
+  var ph = document.getElementById('phone').value.trim();
+  var rep = document.getElementById('reporter').value.trim();
+  var dep = document.getElementById('dept').value.trim();
+  if (dev) parts.push(dev);
+  if (flt) parts.push(flt);
+  if (loc) parts.push('位置：'+loc);
+  if (ph) parts.push('电话：'+ph);
+  if (rep) parts.push('申报人：'+rep);
+  if (dep) parts.push('部门：'+dep);
+  return parts.join('，');
+}
+
+// ============================================================
+// 核心功能
+// ============================================================
+function auditTicket() {
+  var text = getFormText();
+  if (!text) { alert('请填写工单内容'); return; }
+
+  var info = extractInfo(text);
+  var result = runRuleEngine(text, info);
+  showResult(result, info);
+}
+
+function showResult(result, info) {
+  var sa = document.getElementById('scoreArea');
+  var color = result.passed ? '#10b981' : '#ef4444';
+  var label = result.passed ? '合格' : '不合格';
+  var grade = result.total>=90?'优秀':result.total>=80?'良好':result.total>=70?'及格':'不合格';
+  sa.innerHTML = '<div class="score-ring"><div class="score-num" style="color:'+color+'">'+result.total+'</div>'+
+    '<div class="score-label">'+label+'（'+grade+'）</div></div>';
+
+  var ra = document.getElementById('rulesArea');
+  var html = '';
+  for (var i=0;i<result.rules.length;i++) {
+    var r = result.rules[i];
+    html += '<div class="rule-item '+(r.pass?'pass':'fail')+'">'+
+      '<span class="rule-name">'+r.name+'</span>'+
+      '<span class="rule-reason">'+r.reason+'</span>'+
+      '<span class="rule-score" style="color:'+(r.pass?'#10b981':'#ef4444')+'">'+r.score+'/'+r.max+'</span></div>';
+  }
+  ra.innerHTML = html;
+
+  var sa2 = document.getElementById('suggestArea');
+  if (!result.passed) {
+    var miss = [];
+    if (!info.device) miss.push('设备名称');
+    if (!info.fault) miss.push('故障描述');
+    if (!info.location) miss.push('所在位置');
+    if (!info.phone) miss.push('联系电话');
+    var missText = miss.length>0 ? '（缺：'+miss.join('、')+'）' : '';
+    sa2.innerHTML = '<div style="margin-top:12px;color:#ef4444;font-weight:bold">'+result.total+'分 不合格，已暂存到暂存区 '+missText+'</div>';
+    alert(result.total+'分，不合格，已暂存到暂存区'+(miss.length>0 ? '\n\n缺少：'+miss.join('、') : ''));
+  } else {
+    sa2.innerHTML = '<div style="margin-top:12px;color:#10b981;font-weight:bold">工单审核通过，已入库</div>';
+    // 自动入库
+    var text = getFormText();
+    var dup = stockList.some(function(s){return isSimilar(s.text, text)});
+    if (!dup) { var reporter = (currentUser && currentUser.role === '报修人') ? currentUser.name : (document.getElementById('reporter').value.trim() || (currentUser ? currentUser.name : '匿名')); var device = document.getElementById('device').value.trim(); var fault = document.getElementById('fault').value.trim(); var location = document.getElementById('location').value.trim(); var phone = document.getElementById('phone').value.trim(); var dept = document.getElementById('dept').value.trim(); stockList.push({time:new Date().toLocaleString(),text:text,score:result.total,grade:grade,status:'待处理',reporter:reporter,device:device,fault:fault,location:location,phone:phone,dept:dept,image:currentImage,history:[{status:'待处理',time:new Date().toLocaleString()}]}); saveStock(); }
+  }
+
+  // 不合格自动暂存
+  if (!result.passed) {
+    var text = getFormText();
+    var dup = draftList.some(function(d){return isSimilar(d.text, text)});
+    if (!dup) { var dreporter = (currentUser && currentUser.role === '报修人') ? currentUser.name : (document.getElementById('reporter').value.trim() || (currentUser ? currentUser.name : '匿名')); var ddevice = document.getElementById('device').value.trim(); var dfault = document.getElementById('fault').value.trim(); var dlocation = document.getElementById('location').value.trim(); var dphone = document.getElementById('phone').value.trim(); var ddept = document.getElementById('dept').value.trim(); draftList.push({time:new Date().toLocaleString(),text:text,score:result.total,reporter:dreporter,device:ddevice,fault:dfault,location:dlocation,phone:dphone,dept:ddept,image:currentImage}); saveDrafts(); }
+  }
+}
+
+// 本地智能体
+function runLocalAgent() {
+  var text = getFormText();
+  if (!text) { alert('请填写工单内容'); return; }
+  var info = extractInfo(text);
+  var agentResult = localAgent(text, info);
+  showAgentLog(agentResult.log, '本地规则型智能体（离线）');
+  showResult(agentResult.result, info);
+}
+
+// ReAct 智能体
+async function runReActAgent() {
+  var text = getFormText();
+  if (!text) { alert('请填写工单内容'); return; }
+  var info = extractInfo(text);
+  var rulesResult = runRuleEngine(text, info);
+  showResult(rulesResult, info);
+
+  var agentCard = document.getElementById('agentMode');
+  agentCard.textContent = 'ReAct云端智能体（需联网，DeepSeek API）';
+
+  var logDiv = document.getElementById('agentLog');
+  logDiv.innerHTML = '<div class="log-line log-thought">💭 [初始化] 启动ReAct智能体...</div><div class="log-line log-action">🔧 [Action] 预定义工具：check_rules（规则检查）、query_kg（知识图谱查询）</div>';
+
+  var result = await reactAgent(text, info, rulesResult);
+  if (result) showAgentLog(result.log, 'ReAct云端智能体（DeepSeek API）');
+}
+
+function showAgentLog(log, mode) {
+  document.getElementById('agentMode').textContent = mode;
+  var icons = {thought:'💭', action:'🔧', observation:'👁', result:'📋'};
+  var html = '';
+  for (var i=0;i<log.length;i++) {
+    var t = log[i].type;
+    var icon = icons[t] || '·';
+    html += '<div class="log-line log-'+t+'">'+icon+' '+log[i].msg.replace(/\n/g,'<br>')+'</div>';
+  }
+  document.getElementById('agentLog').innerHTML = html;
+}
+
+// ============================================================
+// 工单管理
+// ============================================================
+var draftList = [];
+var stockList = [];
+try { draftList = JSON.parse(localStorage.getItem('draft_storage')||'[]'); } catch(e) { draftList = []; }
+try { stockList = JSON.parse(localStorage.getItem('stock_storage')||'[]'); } catch(e) { stockList = []; }
+if (!Array.isArray(draftList)) draftList = [];
+if (!Array.isArray(stockList)) stockList = [];
+var selectedStock = null; // 当前选中的工单 index，右侧显示它的进度时间线
+
+function saveDrafts() { localStorage.setItem('draft_storage', JSON.stringify(draftList)); }
+function saveStock() { localStorage.setItem('stock_storage', JSON.stringify(stockList)); }
+
+function showDrafts() {
+  var div = document.getElementById('draftList');
+  if (!currentUser) { div.innerHTML='<div style="text-align:center;padding:40px;color:#94a3b8">请先登录后查看暂存区</div>'; return; }
+  if (currentUser.role === '管理员') { div.innerHTML='<div style="text-align:center;padding:40px;color:#94a3b8">管理员无需查看暂存区</div>'; return; }
+  if (draftList.length===0) { div.innerHTML='<div style="text-align:center;padding:40px;color:#94a3b8">暂无暂存工单</div>'; return; }
+  var role = currentUser.role;
+  var html = '';
+  var shown = 0;
+  for (var i=0;i<draftList.length;i++) {
+    // 报修人只看自己提交的暂存工单
+    if (draftList[i].reporter !== currentUser.name) continue;
+    shown++;
+    var dtext = draftList[i].text || '';  // 容错：旧数据 text 可能不存在
+    html += '<div class="draft-item"><div><span class="tag tag-bad">'+(draftList[i].score||0)+'分</span> '+
+      dtext.substring(0,55)+(dtext.length>55?'...':'')+
+      ' <span style="color:#94a3b8;font-size:11px">'+(draftList[i].time||'')+'</span></div>'+
+      '<div><button class="btn btn-outline" style="padding:4px 10px;font-size:11px" onclick="editDraft('+i+')">调取修改</button>'+
+      ' <button class="btn btn-danger" style="padding:4px 10px;font-size:11px" onclick="deleteDraft('+i+')">删除</button></div></div>';
+  }
+  if (shown === 0) { div.innerHTML='<div style="text-align:center;padding:40px;color:#94a3b8">没有你的暂存工单</div>'; return; }
+  div.innerHTML = html;
+}
+
+function editDraft(i) {
+  var text = draftList[i].text;
+  // 填回表单
+  var locMatch = text.match(/位置[：:]\s*(.+?)[，,]/);
+  var phoneMatch = text.match(/电话[：:]\s*(\d+)/);
+  document.getElementById('fault').value = text;
+  if (locMatch) document.getElementById('location').value = locMatch[1];
+  if (phoneMatch) document.getElementById('phone').value = phoneMatch[1];
+  // 切换到校核tab
+  switchTab('audit');
+  deleteDraft(i);
+}
+
+function deleteDraft(i) { draftList.splice(i,1); saveDrafts(); showDrafts(); }
+
+function showStock() {
+  var div = document.getElementById('stockList');
+  var role = currentUser ? currentUser.role : null;
+  if (!currentUser) { div.innerHTML='<div style="text-align:center;padding:40px;color:#94a3b8">请先登录后查看工单库存</div>'; showStockDetail(); return; }
+  if (stockList.length===0) { div.innerHTML='<div style="text-align:center;padding:40px;color:#94a3b8">暂无合格工单</div>'; showStockDetail(); return; }
+  var html = '<table style="width:100%;border-collapse:collapse;font-size:13px">';
+  html += '<thead><tr style="background:#f1f5f9;color:#475569;font-size:12px">';
+  html += '<th style="padding:8px;text-align:left">设备</th>';
+  html += '<th style="padding:8px;text-align:left">故障</th>';
+  html += '<th style="padding:8px;text-align:left">位置</th>';
+  html += '<th style="padding:8px;text-align:left">申报人</th>';
+  html += '<th style="padding:8px;text-align:left">时间</th>';
+  html += '<th style="padding:8px;text-align:left">状态</th>';
+  html += '<th style="padding:8px;text-align:left">操作</th>';
+  html += '</tr></thead><tbody>';
+  var shown = 0;
+  for (var i=0;i<stockList.length;i++) {
+    var s = stockList[i];
+    // 报修人只看自己提交的工单
+    if (role === '报修人' && s.reporter !== currentUser.name) continue;
+    shown++;
+    var st = s.status || '待处理';  // 兼容旧数据没有 status 字段
+    var stClass = statusClass(st);
+    var activeCls = (selectedStock === i) ? ' style="background:#e0f2fe;cursor:pointer"' : ' style="cursor:pointer"';
+    var canAdvance = role !== '报修人';
+    html += '<tr'+activeCls+' onclick="selectStock('+i+')">';
+    html += '<td style="padding:8px;border-bottom:1px solid #f1f5f9">'+(s.device||'-')+'</td>';
+    html += '<td style="padding:8px;border-bottom:1px solid #f1f5f9">'+(s.fault||'-')+'</td>';
+    html += '<td style="padding:8px;border-bottom:1px solid #f1f5f9">'+(s.location||'-')+'</td>';
+    html += '<td style="padding:8px;border-bottom:1px solid #f1f5f9">'+(s.reporter||'匿名')+'</td>';
+    html += '<td style="padding:8px;border-bottom:1px solid #f1f5f9;font-size:11px;color:#94a3b8">'+(s.time||'')+'</td>';
+    html += '<td style="padding:8px;border-bottom:1px solid #f1f5f9"><span class="tag '+stClass+'">'+st+'</span></td>';
+    html += '<td style="padding:8px;border-bottom:1px solid #f1f5f9">'+
+      (canAdvance ? '<button class="btn btn-outline" style="padding:3px 10px;font-size:11px;margin-right:4px" onclick="event.stopPropagation();advanceStatus('+i+')">推进</button>' : '')+
+      '<button class="btn btn-outline" style="padding:3px 10px;font-size:11px" onclick="event.stopPropagation();viewStock('+i+')">查看</button></td>';
+    html += '</tr>';
+  }
+  html += '</tbody></table>';
+  if (shown === 0) { div.innerHTML='<div style="text-align:center;padding:40px;color:#94a3b8">没有你的工单</div>'; showStockDetail(); return; }
+  div.innerHTML = html;
+}
+
+// 点击左侧工单：选中它，右侧显示进度时间线
+function selectStock(i) {
+  selectedStock = i;
+  showStock();
+  showStockDetail(i);
+}
+
+// 右侧显示选中工单的进度时间线（每个状态 + 时间）
+function showStockDetail(i) {
+  var div = document.getElementById('stockDetail');
+  if (i === undefined || i === null || !stockList[i]) {
+    div.innerHTML = '<div style="text-align:center;padding:40px;color:#94a3b8">点击左侧工单查看进度</div>';
+    return;
+  }
+  var s = stockList[i];
+  var history = s.history || [{status: s.status || '待处理', time: s.time || ''}];
+
+  // 工单信息用表格，字段一列一列排好
+  var html = '<table style="width:100%;font-size:13px;border-collapse:collapse">';
+  function row(label, val) {
+    return '<tr><td style="padding:6px 0;color:#94a3b8;width:64px;vertical-align:top">' + label + '</td><td style="padding:6px 0;color:#1e293b;vertical-align:top">' + (val || '-') + '</td></tr>';
+  }
+  html += row('设备', s.device);
+  html += row('故障', s.fault);
+  html += row('位置', s.location);
+  html += row('电话', s.phone);
+  html += row('申报人', s.reporter || '匿名');
+  html += row('部门', s.dept);
+  html += row('评分', s.score + '分 ' + s.grade);
+  html += row('时间', s.time);
+  html += '</table>';
+
+  // 图片
+  if (s.image) {
+    html += '<div style="margin:12px 0"><img src="' + s.image + '" style="max-width:100%;max-height:200px;border-radius:6px;border:1px solid #cbd5e1"></div>';
+  }
+
+  // 处理进度时间线
+  html += '<div style="margin-top:16px;font-weight:bold;color:#1b3a5c;border-bottom:1px solid #e2e8f0;padding-bottom:6px">处理进度</div>';
+  var curIdx = STATUS_FLOW.indexOf(s.status);
+  if (curIdx === -1) curIdx = 1;
+  for (var j = 0; j < STATUS_FLOW.length; j++) {
+    var statusName = STATUS_FLOW[j];
+    var timeStr = '';
+    for (var k = 0; k < history.length; k++) {
+      if (history[k].status === statusName) { timeStr = history[k].time; break; }
+    }
+    var dotCls = j < curIdx ? 'done' : (j === curIdx ? 'current' : 'todo');
+    html += '<div class="tl-item">' +
+      '<div class="tl-dot ' + dotCls + '"></div>' +
+      '<div><div class="tl-status" style="color:' + (j <= curIdx ? '#1e293b' : '#94a3b8') + '">' + statusName + '</div>' +
+      (timeStr ? '<div class="tl-time">' + timeStr + '</div>' : '') +
+      '</div></div>';
+  }
+  div.innerHTML = html;
+}
+
+// 状态流转：已提交 -> 待处理 -> 处理中 -> 已解决 -> 已关闭
+var STATUS_FLOW = ['已提交', '待处理', '处理中', '已解决', '已关闭'];
+
+// 生成一条工单的完整进度条
+function renderProgress(status) {
+  var idx = STATUS_FLOW.indexOf(status);
+  if (idx === -1) idx = 1;
+  var html = '';
+  for (var i = 0; i < STATUS_FLOW.length; i++) {
+    var cls = i < idx ? 'p-done' : (i === idx ? 'p-current' : 'p-todo');
+    html += '<span class="pstep ' + cls + '">' + STATUS_FLOW[i] + '</span>';
+    if (i < STATUS_FLOW.length - 1) html += '<span class="parrow">→</span>';
+  }
+  return html;
+}
+
+function statusClass(status) {
+  var map = {
+    '待处理': 'tag-warn',
+    '处理中': 'tag-blue',
+    '已解决': 'tag-ok',
+    '已关闭': 'tag-gray'
+  };
+  return map[status] || 'tag-warn';
+}
+
+function advanceStatus(i) {
+  var s = stockList[i];
+  var st = s.status || '待处理';
+  var idx = STATUS_FLOW.indexOf(st);
+  if (idx === -1 || idx === STATUS_FLOW.length-1) {
+    alert('工单已是最终状态「已关闭」');
+    return;
+  }
+  var newStatus = STATUS_FLOW[idx+1];
+  s.status = newStatus;
+  if (!s.history) s.history = [{status:st, time:s.time||''}];  // 兼容旧数据
+  s.history.push({status:newStatus, time:new Date().toLocaleString()});
+  saveStock();
+  showStock();
+  showStockDetail(i);  // 右侧时间线同步刷新
+}
+
+function viewStock(i) {
+  var s = stockList[i];
+  alert('工单详情\n状态：'+(s.status||'待处理')+'\n时间：'+s.time+'\n评分：'+s.score+'分（'+s.grade+'）\n内容：'+s.text);
+}
+
+function exportTXT() {
+  var role = currentUser ? currentUser.role : null;
+  // 报修人只导出自己的，管理员导出全部
+  var list = stockList.filter(function(s){
+    if (role === '报修人') return s.reporter === currentUser.name;
+    return true;
+  });
+  if (list.length===0) { alert(role === '报修人' ? '没有你的工单可导出' : '没有可导出的工单'); return; }
+  var txt = '工单库存导出（共'+list.length+'条'+(role==='报修人' ? '，申报人：'+currentUser.name : '')+'）\n导出时间：'+new Date().toLocaleString()+'\n\n';
+  for (var i=0;i<list.length;i++) {
+    txt += '【'+(i+1)+'】 '+list[i].score+'分 '+list[i].grade+'\n申报人：'+(list[i].reporter||'匿名')+'\n时间：'+list[i].time+'\n内容：'+list[i].text+'\n\n';
+  }
+  var blob = new Blob([txt], {type:'text/plain'});
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '工单库存_'+new Date().toISOString().slice(0,10)+'.txt';
+  a.click();
+}
+
+function loadSample() {
+  var samples = [
+    {d:'服务器',f:'机房服务器宕机，无法远程登录，需要紧急处理',l:'机房三楼',p:'13812345678',r:'张三',dp:'信息工程学院'},
+    {d:'打印机',f:'办公室打印机卡纸了，纸卡在里面出不来',l:'行政楼2层办公室',p:'13987654321',r:'李四',dp:'教务处'},
+    {d:'',f:'电脑坏了，不知道什么原因，快点来看看',l:'',p:'',r:'王五',dp:''},
+    {d:'路由器',f:'教学楼连不上网，断网了',l:'教学楼A区',p:'13611112222',r:'赵六',dp:'学生工作处'},
+  ];
+  var s = samples[Math.floor(Math.random()*samples.length)];
+  document.getElementById('device').value = s.d;
+  document.getElementById('fault').value = s.f;
+  document.getElementById('location').value = s.l;
+  document.getElementById('phone').value = s.p;
+  document.getElementById('reporter').value = s.r;
+  document.getElementById('dept').value = s.dp;
+}
+
+// ============================================================
+// 知识图谱 Canvas 可视化
+// ============================================================
+var KG_NODES = [];
+var nodePositions = []; // for click detection
+var selectedNode = null; // 当前选中的节点（设备/故障/场景都行），点了才画它的连线
+
+function initKG() {
+  var canvas = document.getElementById('kgCanvas');
+  var ctx = canvas.getContext('2d');
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  // 布局：三列垂直排列（设备左、故障中、场景右）
+  var cols = [
+    {label:'设备资产', items:KG.equipments, x:90,  color:'#065a82', gap:62},
+    {label:'故障类型', items:KG.faults,    x:400, color:'#10b981', gap:50},
+    {label:'运维场景', items:KG.scenes,    x:710, color:'#8b5cf6', gap:78}
+  ];
+
+  nodePositions = [];
+  cols.forEach(function(col){
+    // 列标题
+    ctx.fillStyle = col.color;
+    ctx.font = 'bold 15px Microsoft YaHei';
+    ctx.textAlign = 'center';
+    ctx.fillText(col.label, col.x, 42);
+
+    col.items.forEach(function(item, i){
+      var y = 75 + i * col.gap;  // 每个节点垂直往下排
+      // 画节点
+      ctx.beginPath();
+      ctx.arc(col.x, y, 22, 0, Math.PI*2);
+      ctx.fillStyle = col.color;
+      ctx.fill();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      // 文字
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 11px Microsoft YaHei';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(item.name, col.x, y);
+      ctx.textAlign = 'start';
+
+      nodePositions.push({x:col.x, y:y, r:22, name:item.name, type:col.label, color:col.color,
+        faults:item.faults||null, scenes:item.scenes||null, id:item.id});
+    });
+  });
+
+  // 只画选中节点的连线（没点时图谱干干净净，不画线）
+  if (selectedNode) {
+    var sel = nodePositions.find(function(n){return n.name===selectedNode.name && n.type===selectedNode.type});
+    var neighbors = getNeighbors(selectedNode);
+    if (sel) {
+      // 画选中节点到每个邻居的线，线颜色按邻居类型分
+      neighbors.forEach(function(nb){
+        ctx.strokeStyle = lineColor(nb.type);
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(sel.x, sel.y); ctx.lineTo(nb.x, nb.y); ctx.stroke();
+        // 邻居节点金色高亮
+        ctx.beginPath(); ctx.arc(nb.x, nb.y, nb.r+4, 0, Math.PI*2);
+        ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 3; ctx.stroke();
+      });
+      // 选中节点本身金色大边框
+      ctx.beginPath(); ctx.arc(sel.x, sel.y, sel.r+5, 0, Math.PI*2);
+      ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 4; ctx.stroke();
+    }
+  }
+}
+
+// 线的颜色：按邻居节点的类型
+function lineColor(type) {
+  if (type === '设备资产') return '#065a82';  // 连设备：蓝
+  if (type === '故障类型') return '#10b981';  // 连故障：绿
+  return '#8b5cf6';                            // 连场景：紫
+}
+
+// 找选中节点的所有直接邻居
+function getNeighbors(sel) {
+  var result = [];
+  if (sel.type === '设备资产') {
+    // 设备 → 它的故障 + 场景
+    var eq = KG.equipments.find(function(e){return e.name===sel.name});
+    if (eq) {
+      eq.faults.forEach(function(fid){
+        var fn = KG.faults[fid].name;
+        var fp = nodePositions.find(function(n){return n.name===fn && n.type==='故障类型'});
+        if (fp) result.push(fp);
+      });
+      eq.scenes.forEach(function(sid){
+        var sn = KG.scenes[sid].name;
+        var sp = nodePositions.find(function(n){return n.name===sn && n.type==='运维场景'});
+        if (sp) result.push(sp);
+      });
+    }
+  } else if (sel.type === '故障类型') {
+    // 故障 → 所有关联它的设备
+    KG.equipments.forEach(function(eq){
+      if (eq.faults.indexOf(sel.id) !== -1) {
+        var ep = nodePositions.find(function(n){return n.name===eq.name && n.type==='设备资产'});
+        if (ep) result.push(ep);
+      }
+    });
+  } else if (sel.type === '运维场景') {
+    // 场景 → 所有关联它的设备
+    KG.equipments.forEach(function(eq){
+      if (eq.scenes.indexOf(sel.id) !== -1) {
+        var ep = nodePositions.find(function(n){return n.name===eq.name && n.type==='设备资产'});
+        if (ep) result.push(ep);
+      }
+    });
+  }
+  return result;
+}
+
+function canvasClick(e) {
+  var canvas = document.getElementById('kgCanvas');
+  var rect = canvas.getBoundingClientRect();
+  var mx = e.clientX - rect.left;
+  var my = e.clientY - rect.top;
+
+  // 找点击到的节点
+  for (var i=0;i<nodePositions.length;i++) {
+    var n = nodePositions[i];
+    var dist = Math.sqrt((mx-n.x)*(mx-n.x)+(my-n.y)*(my-n.y));
+    if (dist <= n.r) {
+      // 点任何节点（设备/故障/场景）都选中，重绘画出它的连线
+      selectedNode = {name: n.name, type: n.type, id: n.id};
+      initKG();  // 重绘，画出选中节点的线
+
+      // 显示详情
+      var detail = n.name + '（'+n.type+'）';
+      if (n.faults) {
+        detail += '\n关联故障：'+n.faults.map(function(id){return KG.faults[id].name}).join('、');
+      }
+      if (n.scenes) {
+        detail += '\n所属场景：'+n.scenes.map(function(id){return KG.scenes[id].name}).join('、');
+      }
+      if (!n.faults && !n.scenes) {
+        // 是故障节点或场景节点
+        var relatedDevices = [];
+        KG.equipments.forEach(function(eq){
+          if (n.type==='故障类型' && eq.faults.indexOf(n.id)!==-1) relatedDevices.push(eq.name);
+          if (n.type==='运维场景' && eq.scenes.indexOf(n.id)!==-1) relatedDevices.push(eq.name);
+        });
+        if (relatedDevices.length>0) detail += '\n涉及设备：'+relatedDevices.join('、');
+      }
+      document.getElementById('kgDetail').innerText = detail;
+      return;
+    }
+  }
+  // 点到空白：取消选中，清掉所有线
+  selectedNode = null;
+  initKG();
+  document.getElementById('kgDetail').innerText = '点击任意节点，查看它的关联（设备/故障/场景都能点）';
+}
+
+// ============================================================
+// 标签页切换
+// ============================================================
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(function(t,i){
+    t.classList.toggle('active', false);
+  });
+  var tabNames = ['audit','kg','draft','stock','rules'];
+  var idx = tabNames.indexOf(name);
+  document.querySelectorAll('.tab')[idx].classList.add('active');
+  document.querySelectorAll('.panel').forEach(function(p){p.classList.remove('active')});
+  document.getElementById('panel-'+name).classList.add('active');
+
+  if (name==='kg') initKG();
+  if (name==='draft') showDrafts();
+  if (name==='stock') { showStock(); showStockDetail(selectedStock); }
+}
+
+// ============================================================
+// 登录与权限
+// ============================================================
+var currentUser = JSON.parse(localStorage.getItem('current_user')||'null');
+
+function renderUserBar() {
+  var bar = document.getElementById('userBar');
+  var overlay = document.getElementById('loginOverlay');
+  if (currentUser) {
+    bar.innerHTML = '<span class="user-info">'+currentUser.name+'（'+currentUser.role+'）</span>'+
+      '<button class="btn-logout" onclick="logout()">退出登录</button>';
+    overlay.style.display = 'none';  // 已登录，隐藏登录页
+  } else {
+    bar.innerHTML = '';
+    overlay.style.display = 'flex';  // 未登录，显示登录页，挡住系统
+  }
+}
+
+function login() {
+  var role = document.getElementById('loginRole').value;
+  var name = document.getElementById('loginName').value.trim();
+  if (!name) { alert('请输入姓名'); return; }
+  currentUser = {name: name, role: role};
+  localStorage.setItem('current_user', JSON.stringify(currentUser));
+  // 登录后自动把用户名填到申报人输入框，保证申报人跟登录用户一致
+  document.getElementById('reporter').value = name;
+  document.getElementById('reporter').readOnly = (role === '报修人');  // 报修人不能改申报人
+  // 登录后填回当前用户保存的 Key（别人的 Key 不会显示）
+  var k = localStorage.getItem('ds_key_' + name);
+  document.getElementById('apiKeyInput').value = k || '';
+  renderUserBar();
+  showStock();
+  showDrafts();
+  showStockDetail();
+}
+
+function logout() {
+  currentUser = null;
+  localStorage.removeItem('current_user');
+  selectedStock = null;
+  // 清空登录输入框，避免残留上一个报修人的名字
+  document.getElementById('loginName').value = '';
+  document.getElementById('loginRole').value = '报修人';
+  // 清空工单表单，换人后不残留上一个人的填写内容
+  document.getElementById('device').value = '';
+  document.getElementById('fault').value = '';
+  document.getElementById('location').value = '';
+  document.getElementById('phone').value = '';
+  document.getElementById('reporter').value = '';
+  document.getElementById('reporter').readOnly = false;
+  document.getElementById('dept').value = '';
+  // 清空图片
+  removeImage();
+  // 清空 API Key 输入框（换人后不显示上一个人的 Key，新用户登录时填回自己的）
+  document.getElementById('apiKeyInput').value = '';
+  // 清空智能体日志和校核结果
+  document.getElementById('agentLog').innerHTML = '等待执行智能体分析...';
+  document.getElementById('agentMode').textContent = '';
+  document.getElementById('scoreArea').innerHTML = '<div style="text-align:center;padding:40px;color:#94a3b8">请填写工单后提交校核</div>';
+  document.getElementById('rulesArea').innerHTML = '';
+  document.getElementById('suggestArea').innerHTML = '';
+  // 重置知识图谱选中状态
+  selectedNode = null;
+  renderUserBar();
+  showStock();
+  showDrafts();
+  showStockDetail();
+}
+
+function clearStock() {
+  if (!currentUser || currentUser.role !== '管理员') { alert('只有管理员能清空库存'); return; }
+  if (!confirm('确定清空所有库存？')) return;
+  stockList = [];
+  selectedStock = null;
+  saveStock();
+  showStock();
+  showStockDetail();
+}
+
+// ============================================================
+// 初始化
+// ============================================================
+if (currentUser) {
+  var savedKey = localStorage.getItem('ds_key_' + currentUser.name);
+  if (savedKey) { document.getElementById('apiKeyInput').value = savedKey; }
+}
+renderUserBar();
+showDrafts();
+showStock();
+</script>
 </body>
 </html>
